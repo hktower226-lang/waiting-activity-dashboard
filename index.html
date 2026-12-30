@@ -41,6 +41,11 @@ header{padding:16px 16px 10px;border-bottom:1px solid #292929;background:#1c1c1c
 .fill{height:100%;border-radius:7px;min-width:3px;transition:width 0.3s ease}
 .badge{font-size:9px;font-weight:800;padding:2px 6px;border-radius:12px;border:1px solid;white-space:nowrap;font-family:monospace}
 .hint{text-align:center;font-size:10px;color:#666;margin-top:8px}
+.personal-search{padding:4px 4px 12px;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.personal-search input{flex:1 1 180px;min-width:0;width:100%;padding:11px 12px;background:#141414;border:1px solid #444;border-radius:8px;color:#fff;font:inherit;font-size:14px;outline:none}
+.personal-search input:focus{border-color:#f5c400}
+.personal-search small{font-size:11px;color:#aaa}
+.personal-card[hidden]{display:none!important}
 .section{margin:14px 14px 0}
 .sectionhead{font-size:11px;color:#999;font-weight:800;margin-bottom:7px}
 .branch{background:#1c1c1c;border:1px solid #292929;border-radius:10px;margin-bottom:7px;overflow:hidden}
@@ -68,7 +73,7 @@ header{padding:16px 16px 10px;border-bottom:1px solid #292929;background:#1c1c1c
 
 <script>
 let SD={},BC={},R=[],D={};
-let dates=[],sel="",mode="person",open={};
+let dates=[],sel="",mode="person",open={},personalQuery="";
 
 async function loadData(){
   try{
@@ -153,7 +158,7 @@ function render(){
     }).join("")+'<div class="hint">설문(6/23이전)+카톡(6/23이후) 합산</div>';
   }else if(mode==="pdetail"){
     const sortedPeople=[...people].sort((a,b)=>a.n.localeCompare(b.n,'ko'));
-    stat='<div class="list" style="padding:4px">'+sortedPeople.map(p=>{
+    stat='<div class="list" style="padding:4px"><div class="personal-search"><input type="search" id="personal-search-input" aria-label="개인명단 이름 검색" placeholder="이름 검색 (예: 김태준)" autocomplete="off" value="'+esc(personalQuery)+'" oninput="filterPersonal(this.value)"><small id="personal-search-count"></small></div>'+sortedPeople.map(p=>{
       const d=dday(p.n);
       const userLogs=[];
       Object.entries(D).forEach(([dt,list])=>{
@@ -163,7 +168,7 @@ function render(){
       const logHtml=p.subOnly?'<div style="font-size:10px;color:#9fc7ff">활동 체크 제외 · 기간만 관리 (과거 활동기록 보존)</div>':userLogs.length>0
         ?userLogs.map(l=>`<div style="font-size:10px;color:#aaa;padding:2px 0;border-bottom:1px dashed #262626"><span style="color:#f5c400;margin-right:6px">${l.dt.slice(5)} ${l.t?l.t:""}</span>${esc(l.a)}</div>`).join("")
         :`<div style="font-size:10px;color:#555">최근 활동 내역 없음</div>`;
-      return `<div style="background:#222;border:1px solid #2a2a2a;border-radius:8px;padding:10px;margin-bottom:8px">
+      return `<div class="personal-card" data-name="${esc(p.n)}" style="background:#222;border:1px solid #2a2a2a;border-radius:8px;padding:10px;margin-bottom:8px">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
           <div style="display:flex;align-items:center;gap:6px">
             <span class="dot" style="background:${BC[p.b]||"#888"}"></span>
@@ -225,6 +230,21 @@ function render(){
       ${sectionContent}
       <div class="footer">대기자 명단 ${R.length}명 · 활동일 ${dates.length}일 · 로그인 없이 열람 가능</div>
     </div>`;
+  if(mode==="pdetail")filterPersonal(personalQuery);
+}
+
+function filterPersonal(value){
+  personalQuery=value;
+  const query=value.trim().toLocaleLowerCase('ko');
+  const cards=[...document.querySelectorAll(".personal-card")];
+  let found=0;
+  cards.forEach(card=>{
+    const match=card.dataset.name.toLocaleLowerCase('ko').includes(query);
+    card.hidden=!match;
+    if(match)found++;
+  });
+  const counter=document.getElementById("personal-search-count");
+  if(counter)counter.textContent=found+"명 / 전체 "+cards.length+"명";
 }
 
 function selectDate(d){sel=d;render()}

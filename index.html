@@ -158,7 +158,7 @@ function render(){
     }).join("")+'<div class="hint">설문(6/23이전)+카톡(6/23이후) 합산</div>';
   }else if(mode==="pdetail"){
     const sortedPeople=[...people].sort((a,b)=>a.n.localeCompare(b.n,'ko'));
-    stat='<div class="list" style="padding:4px"><div class="personal-search"><input type="search" id="personal-search-input" aria-label="개인명단 이름 검색" placeholder="이름 검색 (예: 김태준)" autocomplete="off" value="'+esc(personalQuery)+'" oninput="filterPersonal(this.value)"><small id="personal-search-count"></small></div>'+sortedPeople.map(p=>{
+    stat='<div class="list" style="padding:4px"><div class="personal-search"><small id="personal-search-count"></small></div>'+sortedPeople.map(p=>{
       const d=dday(p.n);
       const userLogs=[];
       Object.entries(D).forEach(([dt,list])=>{
@@ -225,12 +225,27 @@ function render(){
             <button class="tab ${mode==="pdetail"?"active":""}" onclick="setMode('pdetail')">개인명단</button>
           </div>
         </div>
+        <div class="personal-search" style="padding:6px 7px 12px">
+          <input type="search" id="personal-search-input" aria-label="대기자 이름 검색" placeholder="🔍 이름 검색 (예: 김태준)" autocomplete="off" value="${esc(personalQuery)}" oninput="searchPerson(this.value)">
+        </div>
         ${stat}
       </div>
       ${sectionContent}
       <div class="footer">대기자 명단 ${R.length}명 · 활동일 ${dates.length}일 · 로그인 없이 열람 가능</div>
     </div>`;
   if(mode==="pdetail")filterPersonal(personalQuery);
+}
+
+function searchPerson(value){
+  personalQuery=value;
+  if(mode!=="pdetail"){
+    mode="pdetail";
+    render();
+    const box=document.getElementById("personal-search-input");
+    if(box){box.focus();box.setSelectionRange(box.value.length,box.value.length)}
+  }else{
+    filterPersonal(value);
+  }
 }
 
 function filterPersonal(value){
